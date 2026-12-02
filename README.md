@@ -1,5 +1,7 @@
 # Jurimetria IA
 
+**Acesse o sistema:** https://jurimetria-ia.onrender.com/login
+
 Sistema web que organiza processos judiciais trabalhistas e mostra, com números, como os juízes e desembargadores costumam decidir cada tipo de pedido.
 
 ## O que é
@@ -35,45 +37,11 @@ Ajudar o advogado a entender a tendência de quem vai julgar o caso. Em vez de d
 
 Os percentuais são estatísticas históricas dos processos cadastrados. Não são previsão nem garantia de resultado, e não substituem a análise do advogado. Quanto mais decisões cadastradas, mais confiável fica o número.
 
-## Tecnologias
+## Como usar
 
-- **Backend:** Node.js, Express e PostgreSQL
-- **Frontend:** React, Vite e Tailwind CSS
-- **IA:** Claude (Anthropic)
-- **Hospedagem:** Render (API e site) e Supabase (banco)
+1. Acesse o link acima e cadastre a sua empresa. Um código de confirmação chega por e-mail.
+2. Cadastre o processo e vincule os pedidos.
+3. Adicione a sentença (e, se houver, o acórdão) e envie o texto para análise.
+4. Acompanhe os resultados no Dashboard e na Jurimetria.
 
-## Como rodar localmente
-
-Precisa de Node.js 18 ou mais e PostgreSQL.
-
-```
-# banco: crie um banco vazio e aplique database/schema.sql
-# (opcional) database/seed.sql carrega dados fictícios de demonstração
-
-# backend
-cd backend
-cp .env.example .env     # preencha DATABASE_URL, JWT_SECRET e ANTHROPIC_API_KEY
-npm install
-npm run dev              # http://localhost:3000
-
-# frontend (outro terminal)
-cd frontend
-cp .env.example .env     # VITE_API_URL=http://localhost:3000
-npm install
-npm run dev              # http://localhost:5173
-```
-
-Testes do backend: `cd backend && npm test`.
-
-## Publicação (deploy)
-
-O passo a passo de Supabase + Render está em [docs/DEPLOY.md](docs/DEPLOY.md).
-
-## Estrutura
-
-```
-backend/    API (rotas, serviços, repositórios, integração com a IA)
-frontend/   interface web
-database/   schema.sql, seed.sql e scripts de migração
-docs/       documentação de deploy
-```
+Na primeira visita do dia o sistema pode levar até 1 minuto para abrir.
