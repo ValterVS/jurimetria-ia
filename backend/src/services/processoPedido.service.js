@@ -63,16 +63,4 @@ async function remove(idProcesso, idVinculo, idEmpresa) {
   await processoPedidoRepository.remove(idProcesso, idVinculo);
 }
 
-// a análise de IA grava o resultado nos pedidos do processo, então eles
-// precisam estar vinculados antes de qualquer decisão ser registrada
-async function ensurePedidosVinculados(idProcesso) {
-  const pedidos = await processoPedidoRepository.findByProcesso(idProcesso);
-  if (pedidos.length === 0) {
-    throw httpError(
-      409,
-      'Vincule os pedidos do processo (aba Pedidos) antes de registrar uma decisão para análise.'
-    );
-  }
-}
-
-module.exports = { list, add, update, remove, ensurePedidosVinculados };
+module.exports = { list, add, update, remove };

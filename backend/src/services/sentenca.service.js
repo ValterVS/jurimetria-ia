@@ -1,6 +1,5 @@
 const sentencaRepository = require('../repositories/sentenca.repository');
 const processoRepository = require('../repositories/processo.repository');
-const { ensurePedidosVinculados } = require('./processoPedido.service');
 const {
   juizRepository,
   tipoSentencaRepository,
@@ -57,7 +56,6 @@ async function getById(id, idEmpresa) {
 
 async function create(idProcesso, data, idEmpresa) {
   await ensureProcessoExists(idProcesso, idEmpresa);
-  await ensurePedidosVinculados(idProcesso);
   await validateFKs(data, { requireJuizETipo: true });
   return sentencaRepository.create({ ...data, id_processo: idProcesso });
 }

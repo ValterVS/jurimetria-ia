@@ -10,7 +10,6 @@ import { useApi } from '../../../hooks/useApi.js';
 import {
   listarSentencasDoProcesso,
   listarAcordaosDoProcesso,
-  listarPedidosDoProcesso,
 } from '../../../services/processos.service.js';
 import { formatarData } from '../../../utils/formatters.js';
 
@@ -18,25 +17,18 @@ export default function DecisoesTab({ idProcesso }) {
   const navigate = useNavigate();
   const { data: sentencas, loading: carregandoSentencas } = useApi(() => listarSentencasDoProcesso(idProcesso), [idProcesso]);
   const { data: acordaos, loading: carregandoAcordaos } = useApi(() => listarAcordaosDoProcesso(idProcesso), [idProcesso]);
-  const { data: pedidos, loading: carregandoPedidos } = useApi(() => listarPedidosDoProcesso(idProcesso), [idProcesso]);
-
-  // a análise grava o resultado nos pedidos, então eles vêm antes da decisão
-  const semPedidos = !carregandoPedidos && (pedidos || []).length === 0;
 
   return (
     <div className="space-y-6">
-      {semPedidos && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          Vincule os pedidos do processo na aba <strong>Pedidos</strong> antes de registrar uma sentença ou um
-          acórdão. O resultado de cada pedido e o juiz que decidiu são preenchidos pela análise de IA.
-        </div>
-      )}
+      <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
+        Cadastrar os pedidos antes é opcional: a análise de IA identifica os pedidos da decisão, o resultado de cada
+        um, o juiz e o relator, e adiciona o que ainda não estiver na aba <strong>Pedidos</strong>.
+      </div>
       <Card
         title="Sentenças"
         actions={
           <Button
             variant="secondary"
-            disabled={carregandoPedidos || semPedidos}
             onClick={() => navigate(`/processos/${idProcesso}/sentencas/nova`)}
           >
             <Plus className="h-4 w-4" /> Adicionar sentença
@@ -76,7 +68,6 @@ export default function DecisoesTab({ idProcesso }) {
         actions={
           <Button
             variant="secondary"
-            disabled={carregandoPedidos || semPedidos}
             onClick={() => navigate(`/processos/${idProcesso}/acordaos/novo`)}
           >
             <Plus className="h-4 w-4" /> Adicionar acórdão

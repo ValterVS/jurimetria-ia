@@ -1,6 +1,5 @@
 const acordaoRepository = require('../repositories/acordao.repository');
 const processoRepository = require('../repositories/processo.repository');
-const { ensurePedidosVinculados } = require('./processoPedido.service');
 const { desembargadorRepository, tipoAcordaoRepository, tribunalRepository } = require('../repositories/cadastros.repository');
 const { httpError } = require('../utils/httpError');
 
@@ -45,7 +44,6 @@ async function getById(id, idEmpresa) {
 
 async function create(idProcesso, data, idEmpresa) {
   await ensureProcessoExists(idProcesso, idEmpresa);
-  await ensurePedidosVinculados(idProcesso);
   await validateFKs(data);
   return acordaoRepository.create({ ...data, id_processo: idProcesso });
 }

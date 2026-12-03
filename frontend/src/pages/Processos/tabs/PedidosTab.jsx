@@ -78,7 +78,7 @@ export default function PedidosTab({ idProcesso }) {
       {pedidosVinculados.length === 0 ? (
         <EmptyState
           title="Nenhum pedido vinculado"
-          description="Vincule todos os pedidos deste processo antes de registrar uma sentença ou acórdão. Depois da análise de IA, o resultado, o juiz e o relator são preenchidos automaticamente; pedidos que a IA encontrar e não estiverem aqui são adicionados."
+          description="Opcional. Você pode vincular os pedidos agora ou deixar para a análise de IA: ao analisar uma sentença ou acórdão, os pedidos encontrados são adicionados aqui com resultado, juiz e relator."
         />
       ) : (
         <Table
