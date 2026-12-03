@@ -370,6 +370,23 @@ CREATE TABLE tipo_sentenca (
     tipo_sentenca       VARCHAR(80)
 );
 
+-- Tipos de sentença padrão (a IA e o usuário reaproveitam estes nomes; o que
+-- não existir é cadastrado). Mesma lista em database/migracao_tipo_sentenca_v1.sql.
+INSERT INTO tipo_sentenca (tipo_sentenca) VALUES
+    ('Sentença de procedência'),
+    ('Sentença de improcedência'),
+    ('Sentença de procedência parcial'),
+    ('Sentença de improcedência liminar'),
+    ('Sentença homologatória de acordo'),
+    ('Sentença sem resolução do mérito'),
+    ('Sentença de homologação de desistência'),
+    ('Sentença de reconhecimento da prescrição'),
+    ('Sentença em embargos de declaração'),
+    ('Sentença em embargos à execução'),
+    ('Sentença de extinção da execução'),
+    ('Sentença em liquidação'),
+    ('Sentença de mérito');
+
 CREATE TABLE status_analise (
     id_status_analise  INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     tipo_analise        VARCHAR(80) UNIQUE NOT NULL
@@ -407,7 +424,7 @@ CREATE TABLE sentenca (
     id_processo         INTEGER NOT NULL,
     id_juiz             INTEGER NOT NULL,
     data_sentenca       DATE,
-    id_tipo_sentenca    INTEGER NOT NULL,
+    id_tipo_sentenca    INTEGER,  -- opcional: a IA preenche na análise
     id_tribunal         INTEGER,
     id_comarca          INTEGER,
     id_vara             INTEGER,

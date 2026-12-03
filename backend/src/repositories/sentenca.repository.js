@@ -11,7 +11,7 @@ const SELECT_BASE = `
     sa.tipo_analise AS status_analise
   FROM sentenca s
   JOIN juiz j ON j.id_juiz = s.id_juiz
-  JOIN tipo_sentenca ts ON ts.id_tipo_sentenca = s.id_tipo_sentenca
+  LEFT JOIN tipo_sentenca ts ON ts.id_tipo_sentenca = s.id_tipo_sentenca
   LEFT JOIN tribunal t ON t.id_tribunal = s.id_tribunal
   LEFT JOIN comarca c ON c.id_comarca = s.id_comarca
   LEFT JOIN vara v ON v.id_vara = s.id_vara
@@ -68,4 +68,14 @@ async function linkAnalise(id, idAnalise) {
   return findById(id);
 }
 
-module.exports = { findByProcesso, findById, create, update, remove, linkAnalise };
+// Preenche só o que ainda está vazio (COALESCE): usado pela IA para o tipo,
+// sem nunca sobrescrever o que o usuário informou.
+async function preencherCamposVazios(id, campos) {
+  await pool.query(
+    'UPDATE sentenca SET id_tipo_sentenca = COALESCE(id_tipo_sentenca, $1) WHERE id_sentenca = $2',
+    [campos.id_tipo_sentenca ?? null, id]
+  );
+  return findById(id);
+}
+
+module.exports = { findByProcesso, findById, create, update, remove, linkAnalise, preencherCamposVazios };

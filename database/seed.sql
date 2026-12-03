@@ -79,10 +79,7 @@ INSERT INTO pedidos (nome_pedido) VALUES
     ('Reintegração ao emprego'),
     ('Indenização por dano material');
 
-INSERT INTO tipo_sentenca (tipo_sentenca) VALUES
-    ('Sentença de mérito'),
-    ('Sentença de improcedência liminar'),
-    ('Sentença homologatória de acordo');
+-- (os tipos de sentença padrão já são criados pelo schema.sql)
 
 INSERT INTO tipo_acordao (tipo_acordao) VALUES
     ('Acórdão de apelação'),

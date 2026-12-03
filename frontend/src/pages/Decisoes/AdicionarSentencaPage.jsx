@@ -45,7 +45,7 @@ export default function AdicionarSentencaPage() {
       const criada = await criarSentenca(idProcesso, {
         id_juiz: Number(form.id_juiz),
         data_sentenca: form.data_sentenca || null,
-        id_tipo_sentenca: Number(form.id_tipo_sentenca),
+        id_tipo_sentenca: form.id_tipo_sentenca ? Number(form.id_tipo_sentenca) : null,
       });
       setSentenca(criada);
       setEtapa('analise');
@@ -101,7 +101,7 @@ export default function AdicionarSentencaPage() {
             />
             <CatalogCombobox
               label="Tipo de sentença"
-              required
+              hint="Opcional. Se deixar em branco, a IA identifica o tipo ao analisar o texto, usando os tipos já cadastrados."
               disabled={etapa === 'analise'}
               options={paraOpcoes(tiposSentenca, 'id_tipo_sentenca', 'tipo_sentenca')}
               value={form.id_tipo_sentenca}

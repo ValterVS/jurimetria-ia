@@ -6,7 +6,8 @@ const { dateString } = require('./common');
 const sentencaSchema = z.object({
   id_juiz: z.coerce.number().int().positive({ message: 'id_juiz é obrigatório.' }),
   data_sentenca: dateString.optional().nullable(),
-  id_tipo_sentenca: z.coerce.number().int().positive({ message: 'id_tipo_sentenca é obrigatório.' }),
+  // opcional: a IA identifica o tipo na análise e reaproveita os já cadastrados
+  id_tipo_sentenca: z.coerce.number().int().positive().optional().nullable(),
   id_tribunal: z.coerce.number().int().positive().optional().nullable(),
   id_comarca: z.coerce.number().int().positive().optional().nullable(),
   id_vara: z.coerce.number().int().positive().optional().nullable(),

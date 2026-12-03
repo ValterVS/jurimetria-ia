@@ -21,13 +21,13 @@ function nomeDeExibicao(nome) {
   return formatarNome(limpo === limpo.toUpperCase() ? limpo.toLowerCase() : limpo);
 }
 
-async function acharOuCriar(repository, nome, { parentId = null } = {}) {
+async function acharOuCriar(repository, nome, { parentId = null, exibicao = nomeDeExibicao } = {}) {
   const chave = normalizarChave(nome);
   const candidatos = await repository.findAll(repository.parentColumn && parentId ? { parentId } : {});
   const existente = candidatos.find((c) => normalizarChave(c[repository.nameColumn]) === chave);
   if (existente) return existente[repository.idColumn];
 
-  const dados = { [repository.nameColumn]: nomeDeExibicao(nome) };
+  const dados = { [repository.nameColumn]: exibicao(nome) };
   if (repository.parentColumn) dados[repository.parentColumn] = parentId;
   const criado = await repository.create(dados);
   return criado[repository.idColumn];
@@ -77,4 +77,4 @@ async function preencherAcordao(acordao, analise) {
   return acordaoRepository.preencherCamposVazios(acordao.id_acordao, campos);
 }
 
-module.exports = { preencherAcordao };
+module.exports = { preencherAcordao, acharOuCriar, limpar };

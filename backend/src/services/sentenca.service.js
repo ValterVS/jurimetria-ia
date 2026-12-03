@@ -24,10 +24,10 @@ async function ensureExists(repository, id, label) {
   }
 }
 
+// O tipo de sentença é opcional: se não for informado, a IA preenche na análise.
 async function validateFKs(data, { requireJuizETipo }) {
   if (requireJuizETipo) {
     if (!data.id_juiz) throw httpError(400, 'Sentença: o campo id_juiz é obrigatório.');
-    if (!data.id_tipo_sentenca) throw httpError(400, 'Sentença: o campo id_tipo_sentenca é obrigatório.');
   }
   await ensureExists(juizRepository, data.id_juiz, 'Juiz');
   await ensureExists(tipoSentencaRepository, data.id_tipo_sentenca, 'Tipo de sentença');
@@ -61,9 +61,11 @@ async function create(idProcesso, data, idEmpresa) {
 }
 
 async function update(id, data, idEmpresa) {
-  await getById(id, idEmpresa);
+  const atual = await getById(id, idEmpresa);
   await validateFKs(data, { requireJuizETipo: true });
-  return sentencaRepository.update(id, data);
+  // tipo opcional: se a requisição não o menciona, mantém o que já estava (ex.: preenchido pela IA)
+  const dados = data.id_tipo_sentenca === undefined ? { ...data, id_tipo_sentenca: atual.id_tipo_sentenca } : data;
+  return sentencaRepository.update(id, dados);
 }
 
 async function remove(id, idEmpresa) {

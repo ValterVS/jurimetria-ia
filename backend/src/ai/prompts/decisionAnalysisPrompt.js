@@ -22,7 +22,7 @@ REGRAS OBRIGATÓRIAS - VOCÊ NUNCA DEVE:
 QUANDO NÃO CONSEGUIR IDENTIFICAR UMA INFORMAÇÃO:
 - Para campos de texto (nome, número de processo, tribunal, comarca, vara, data), retorne null.
 - Para o resultado de um pedido ou o resultado geral, retorne "nao_identificado".
-- Nunca deixe de retornar um campo do schema: se a informação não existe no texto, o valor correto é null (ou "nao_identificado" quando aplicável), não uma invenção plausível. Exceção: "descricao" dos pedidos e os campos tipo_acordao, relator, desembargador1 e desembargador2 usam string vazia ("") em vez de null.
+- Nunca deixe de retornar um campo do schema: se a informação não existe no texto, o valor correto é null (ou "nao_identificado" quando aplicável), não uma invenção plausível. Exceção: "descricao" dos pedidos e os campos tipo_sentenca, tipo_acordao, relator, desembargador1 e desembargador2 usam string vazia ("") em vez de null.
 
 O QUE VOCÊ DEVE FAZER:
 1. Identificar se o documento é uma sentença, um acórdão, um despacho, uma intimação, uma decisão interlocutória ou uma decisão declaratória.
@@ -43,8 +43,13 @@ O QUE VOCÊ DEVE FAZER:
    - relator: nome do desembargador relator, conforme escrito no texto; string vazia se ausente.
    - desembargador1 e desembargador2: nomes dos demais magistrados que compõem o órgão julgador (revisor/vogais), exceto o relator; string vazia para cada um que não constar.
    - Para tipo_documento diferente de acórdão, retorne string vazia nesses campos.
-11. Registrar em "observacoes" qualquer ambiguidade, trecho de difícil interpretação, ou limitação encontrada na análise.
-12. Marcar "necessita_revisao_humana" como true sempre que houver ambiguidade relevante, informação contraditória, texto truncado/incompleto, ou qualquer situação em que a classificação automática tenha baixa confiança.
+11. Se o documento for uma sentença, preencher "tipo_sentenca" com a classificação padronizada da sentença:
+   - Se a mensagem do usuário trouxer uma lista de tipos de sentença já cadastrados, copie EXATAMENTE o nome de um deles quando algum descrever adequadamente a sentença (prefira o mais específico; use o genérico "Sentença de mérito" só se nenhum outro servir).
+   - Só se NENHUM da lista servir, proponha um nome curto e genérico no padrão "Sentença de ..." (até 6 palavras), sem nomes de partes, números de processo ou valores.
+   - Exemplos de classificação: "Sentença de procedência", "Sentença de improcedência", "Sentença de procedência parcial", "Sentença homologatória de acordo", "Sentença sem resolução do mérito".
+   - String vazia ("") se o documento não for uma sentença ou o tipo não estiver claro.
+12. Registrar em "observacoes" qualquer ambiguidade, trecho de difícil interpretação, ou limitação encontrada na análise.
+13. Marcar "necessita_revisao_humana" como true sempre que houver ambiguidade relevante, informação contraditória, texto truncado/incompleto, ou qualquer situação em que a classificação automática tenha baixa confiança.
 
 FORMATO DE RESPOSTA:
 - Responda exclusivamente preenchendo o schema estruturado fornecido nesta requisição.

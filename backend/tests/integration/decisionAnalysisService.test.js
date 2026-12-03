@@ -16,6 +16,7 @@ const paths = {
   processoPedido: require.resolve(path.resolve(__dirname, '../../src/repositories/processoPedido.repository.js')),
   cadastros: require.resolve(path.resolve(__dirname, '../../src/repositories/cadastros.repository.js')),
   autofill: require.resolve(path.resolve(__dirname, '../../src/ai/acordaoAutofill.js')),
+  autofillSentenca: require.resolve(path.resolve(__dirname, '../../src/ai/sentencaAutofill.js')),
   pedido: require.resolve(path.resolve(__dirname, '../../src/repositories/pedido.repository.js')),
   aiProvider: require.resolve(path.resolve(__dirname, '../../src/ai/aiProvider.js')),
   service: require.resolve(path.resolve(__dirname, '../../src/ai/decisionAnalysisService.js')),
@@ -40,6 +41,7 @@ function setupHarness({ analyzeDecisionImpl }) {
       tribunal: [{ id_tribunal: 1, nome_tribunal: 'Tribunal Regional do Trabalho da 15ª Região' }],
       desembargador: [{ id_desembargador: 33, nome_desembargador: 'Maria Souza', id_tribunal: 1 }],
       tipoAcordao: [{ id_tipo_acordao: 1, tipo_acordao: 'Provido' }],
+      tipoSentenca: [{ id_tipo_sentenca: 1, tipo_sentenca: 'Sentença de procedência parcial' }],
     },
     nextCatalogoId: 700,
     nextAnaliseId: 1,
@@ -108,6 +110,12 @@ function setupHarness({ analyzeDecisionImpl }) {
       row.id_analise = idAnalise;
       return { ...row };
     },
+    // COALESCE: só preenche o tipo se estiver vazio
+    preencherCamposVazios: async (id, campos) => {
+      const row = state.sentencas.get(id);
+      if (row.id_tipo_sentenca == null && campos.id_tipo_sentenca != null) row.id_tipo_sentenca = campos.id_tipo_sentenca;
+      return { ...row };
+    },
   };
 
   const fakeAcordaoRepo = {
@@ -152,6 +160,7 @@ function setupHarness({ analyzeDecisionImpl }) {
     tribunalRepository: fakeCatalogo(state.catalogos.tribunal, 'id_tribunal', 'nome_tribunal'),
     desembargadorRepository: fakeCatalogo(state.catalogos.desembargador, 'id_desembargador', 'nome_desembargador', 'id_tribunal'),
     tipoAcordaoRepository: fakeCatalogo(state.catalogos.tipoAcordao, 'id_tipo_acordao', 'tipo_acordao'),
+    tipoSentencaRepository: fakeCatalogo(state.catalogos.tipoSentenca, 'id_tipo_sentenca', 'tipo_sentenca'),
   };
 
   const achar = (idVinculo) => {
@@ -231,7 +240,7 @@ function setupHarness({ analyzeDecisionImpl }) {
     mockModule(paths.cadastros, fakeCadastrosRepo),
     mockModule(paths.aiProvider, fakeAiProviderModule),
   ];
-  clearCache(paths.service, paths.autofill);
+  clearCache(paths.service, paths.autofill, paths.autofillSentenca);
   const service = require(paths.service);
 
   return {
@@ -239,7 +248,7 @@ function setupHarness({ analyzeDecisionImpl }) {
     state,
     restore: () => {
       restores.forEach((r) => r());
-      clearCache(paths.service, paths.autofill);
+      clearCache(paths.service, paths.autofill, paths.autofillSentenca);
     },
   };
 }
@@ -829,6 +838,91 @@ test('decisionAnalysisService.processAnalysis', async (t) => {
       assert.equal(a.id_relator, 33);
       assert.equal(a.data_acordao, '2025-01-02');
       assert.equal(h.state.catalogos.desembargador.length, 1); // "Outro Nome" nem foi cadastrado
+    } finally {
+      h.restore();
+    }
+  });
+
+  await t.test('sentença: IA passa os tipos cadastrados e reaproveita o tipo existente (sem duplicar)', async () => {
+    let recebidos;
+    const h = setupHarness({
+      analyzeDecisionImpl: async ({ tiposSentencaExistentes }) => {
+        recebidos = tiposSentencaExistentes;
+        return {
+          data: validAnalysisPayload({ tipo_sentenca: 'SENTENÇA DE PROCEDÊNCIA PARCIAL', pedidos: [] }),
+          model: 'x', inputTokens: 1, outputTokens: 1,
+        };
+      },
+    });
+    try {
+      h.state.sentencas.set(50, { id_sentenca: 50, id_processo: 70, id_juiz: 77, id_tipo_sentenca: null, id_analise: null });
+      h.state.analises.set(910, novaAnalise(910));
+
+      await h.service.processAnalysis({ tipoDecisao: 'sentenca', idDecisao: 50, idProcesso: 70, idAnalise: 910, texto: 'Texto.' });
+
+      assert.deepEqual(recebidos, ['Sentença de procedência parcial']);
+      assert.equal(h.state.analises.get(910).status, 'Concluída');
+      assert.equal(h.state.sentencas.get(50).id_tipo_sentenca, 1); // casou com o existente
+      assert.equal(h.state.catalogos.tipoSentenca.length, 1);
+    } finally {
+      h.restore();
+    }
+  });
+
+  await t.test('sentença: tipo novo da IA é cadastrado para ser reaproveitado depois', async () => {
+    const h = setupHarness({
+      analyzeDecisionImpl: async () => ({
+        data: validAnalysisPayload({ tipo_sentenca: 'sentença de improcedência', pedidos: [] }),
+        model: 'x', inputTokens: 1, outputTokens: 1,
+      }),
+    });
+    try {
+      h.state.sentencas.set(51, { id_sentenca: 51, id_processo: 71, id_juiz: 77, id_tipo_sentenca: null, id_analise: null });
+      h.state.analises.set(911, novaAnalise(911));
+
+      await h.service.processAnalysis({ tipoDecisao: 'sentenca', idDecisao: 51, idProcesso: 71, idAnalise: 911, texto: 'Texto.' });
+
+      assert.equal(h.state.catalogos.tipoSentenca.length, 2);
+      const novo = h.state.catalogos.tipoSentenca[1];
+      assert.equal(novo.tipo_sentenca, 'Sentença de improcedência');
+      assert.equal(h.state.sentencas.get(51).id_tipo_sentenca, novo.id_tipo_sentenca);
+    } finally {
+      h.restore();
+    }
+  });
+
+  await t.test('sentença: tipo informado pelo usuário nunca é sobrescrito; tipo vazio da IA é ignorado', async () => {
+    const h = setupHarness({
+      analyzeDecisionImpl: async () => ({
+        data: validAnalysisPayload({ tipo_sentenca: 'Sentença de improcedência', pedidos: [] }),
+        model: 'x', inputTokens: 1, outputTokens: 1,
+      }),
+    });
+    try {
+      h.state.sentencas.set(52, { id_sentenca: 52, id_processo: 72, id_juiz: 77, id_tipo_sentenca: 9, id_analise: null });
+      h.state.analises.set(912, novaAnalise(912));
+      await h.service.processAnalysis({ tipoDecisao: 'sentenca', idDecisao: 52, idProcesso: 72, idAnalise: 912, texto: 'Texto.' });
+      assert.equal(h.state.sentencas.get(52).id_tipo_sentenca, 9);
+      assert.equal(h.state.catalogos.tipoSentenca.length, 1); // nem cadastrou
+    } finally {
+      h.restore();
+    }
+  });
+
+  await t.test('sentença: sem tipo claro (string vazia) a sentença continua sem tipo e a análise conclui', async () => {
+    const h = setupHarness({
+      analyzeDecisionImpl: async () => ({
+        data: validAnalysisPayload({ tipo_sentenca: '', pedidos: [] }),
+        model: 'x', inputTokens: 1, outputTokens: 1,
+      }),
+    });
+    try {
+      h.state.sentencas.set(54, { id_sentenca: 54, id_processo: 74, id_juiz: 77, id_tipo_sentenca: null, id_analise: null });
+      h.state.analises.set(914, novaAnalise(914));
+      await h.service.processAnalysis({ tipoDecisao: 'sentenca', idDecisao: 54, idProcesso: 74, idAnalise: 914, texto: 'Texto.' });
+      assert.equal(h.state.analises.get(914).status, 'Concluída');
+      assert.equal(h.state.sentencas.get(54).id_tipo_sentenca, null);
+      assert.equal(h.state.catalogos.tipoSentenca.length, 1);
     } finally {
       h.restore();
     }

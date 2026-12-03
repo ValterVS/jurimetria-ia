@@ -72,6 +72,8 @@ const decisionAnalysisSchema = z.object({
   julgador: julgadorSchema,
   // formato esperado 'AAAA-MM-DD' ou null
   data_decisao: z.string().nullable(),
+  // opcional para aceitar análises antigas, feitas antes deste campo existir
+  tipo_sentenca: z.string().nullable().optional(),
   resultado_geral: resultadoPedidoEnum,
   pedidos: z.array(pedidoAnalisadoSchema),
   pontos_favoraveis: z.array(z.string()),

@@ -41,6 +41,8 @@ const ANALISE_JSON_SCHEMA = {
       additionalProperties: false,
     },
     data_decisao: { type: ['string', 'null'] },
+    // string vazia quando não é sentença ou o tipo não está claro (ver nota sobre o limite de unions)
+    tipo_sentenca: { type: 'string' },
     resultado_geral: { type: 'string', enum: resultadoPedidoEnum.options },
     pedidos: {
       type: 'array',
@@ -94,6 +96,7 @@ const ANALISE_JSON_SCHEMA = {
     'processo',
     'julgador',
     'data_decisao',
+    'tipo_sentenca',
     'resultado_geral',
     'pedidos',
     'pontos_favoraveis',
@@ -115,7 +118,7 @@ function extractTextBlock(response) {
 }
 
 // Implementação do contrato AIProvider (ver ../aiProvider.js).
-async function analyzeDecision({ texto, tipoDocumentoSugerido = null }) {
+async function analyzeDecision({ texto, tipoDocumentoSugerido = null, tiposSentencaExistentes = [] }) {
   if (!texto || !texto.trim()) {
     throw httpError(400, 'Documento vazio: não há texto para enviar à análise de IA.');
   }
@@ -125,9 +128,13 @@ async function analyzeDecision({ texto, tipoDocumentoSugerido = null }) {
   const maxTokens = Number(process.env.ANTHROPIC_MAX_TOKENS) || DEFAULT_MAX_TOKENS;
   const effort = process.env.ANTHROPIC_EFFORT || DEFAULT_EFFORT;
 
+  const tipos = tiposSentencaExistentes.filter(Boolean);
+  const listaTipos = tipos.length
+    ? `Tipos de sentença já cadastrados no sistema (para "tipo_sentenca", escolha exatamente um destes quando algum descrever bem a sentença):\n${tipos.map((t) => `- ${t}`).join('\n')}\n\n`
+    : '';
   const userContent = tipoDocumentoSugerido
-    ? `Tipo de documento informado pelo usuário ao cadastrar: ${tipoDocumentoSugerido}.\n\nTexto da decisão (já anonimizado):\n\n${texto}`
-    : `Texto da decisão (já anonimizado):\n\n${texto}`;
+    ? `Tipo de documento informado pelo usuário ao cadastrar: ${tipoDocumentoSugerido}.\n\n${listaTipos}Texto da decisão (já anonimizado):\n\n${texto}`
+    : `${listaTipos}Texto da decisão (já anonimizado):\n\n${texto}`;
 
   let response;
   try {

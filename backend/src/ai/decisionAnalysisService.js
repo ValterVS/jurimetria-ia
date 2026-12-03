@@ -5,6 +5,7 @@ const processoPedidoRepository = require('../repositories/processoPedido.reposit
 const pedidoRepository = require('../repositories/pedido.repository');
 const { normalizarChave, formatarNome } = require('../utils/nomeCatalogo');
 const { preencherAcordao } = require('./acordaoAutofill');
+const { preencherSentenca, nomesDosTiposDeSentenca } = require('./sentencaAutofill');
 const { getAIProvider } = require('./aiProvider');
 const { anonymize } = require('../services/anonymization.service');
 const { extractText } = require('../services/documentExtraction.service');
@@ -187,6 +188,8 @@ async function processAnalysis({ tipoDecisao, idDecisao, idProcesso, idAnalise, 
     const resultado = await provider.analyzeDecision({
       texto: textoAnonimizado,
       tipoDocumentoSugerido: tipoDecisao,
+      // a IA escolhe entre os tipos já cadastrados, para manter o padrão entre processos
+      tiposSentencaExistentes: tipoDecisao === 'sentenca' ? await nomesDosTiposDeSentenca() : [],
     });
 
     await analiseDecisaoRepository.markConcluida(idAnalise, {
@@ -200,6 +203,13 @@ async function processAnalysis({ tipoDecisao, idDecisao, idProcesso, idAnalise, 
     if (tipoDecisao === 'acordao') {
       // antes dos pedidos: o relator preenchido aqui é o julgador de 2º grau
       decisao = await preencherAcordao(decisao, resultado.data);
+    } else if (tipoDecisao === 'sentenca') {
+      try {
+        decisao = await preencherSentenca(decisao, resultado.data);
+      } catch (erro) {
+        // o tipo é só um dado de apoio: não pode invalidar o resto da análise
+        console.warn('[decisionAnalysisService] Não foi possível preencher o tipo da sentença:', erro.message);
+      }
     }
     await applyPedidosResults(idProcesso, resultado.data.pedidos, {
       tipoDecisao,
