@@ -17,6 +17,8 @@ import {
 } from '../../../services/processos.service.js';
 import { listarPedidos, criarPedido } from '../../../services/pedidos.service.js';
 import { formatarMoeda } from '../../../utils/formatters.js';
+import CampoMoeda from '../../../components/ui/CampoMoeda.jsx';
+import { moedaParaNumero } from '../../../utils/moeda.js';
 
 export default function PedidosTab({ idProcesso }) {
   const { showToast } = useToast();
@@ -49,7 +51,7 @@ export default function PedidosTab({ idProcesso }) {
       await vincularPedidoAoProcesso(idProcesso, {
         id_pedido: Number(idPedido),
         descricao: form.descricao.trim() === '' ? null : form.descricao.trim(),
-        valor: form.valor === '' ? null : Number(form.valor),
+        valor: moedaParaNumero(form.valor),
       });
       showToast('Pedido vinculado ao processo.', 'success');
       setModalAberto(false);
@@ -202,14 +204,8 @@ export default function PedidosTab({ idProcesso }) {
             />
           </FormField>
 
-          <FormField label="Valor" hint="Opcional">
-            <TextInput
-              type="number"
-              step="0.01"
-              min="0"
-              value={form.valor}
-              onChange={(e) => setForm({ ...form, valor: e.target.value })}
-            />
+          <FormField label="Valor" hint="Opcional. Digite só os números; use vírgula para os centavos.">
+            <CampoMoeda value={form.valor} onChange={(texto) => setForm({ ...form, valor: texto })} />
           </FormField>
 
           <div className="mt-5 flex justify-end gap-2">

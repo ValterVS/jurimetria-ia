@@ -9,6 +9,8 @@ import CatalogCombobox from '../../components/ui/CatalogCombobox.jsx';
 import { useToast } from '../../contexts/ToastContext.jsx';
 import { buscarProcesso, criarProcesso, atualizarProcesso } from '../../services/processos.service.js';
 import { listarCadastro } from '../../services/cadastros.service.js';
+import CampoMoeda from '../../components/ui/CampoMoeda.jsx';
+import { moedaParaNumero, numeroParaMoeda } from '../../utils/moeda.js';
 import useCadastroNaHora from '../../hooks/useCadastroNaHora.js';
 
 const ESTADO_INICIAL = {
@@ -58,7 +60,7 @@ export default function ProcessoFormPage() {
           id_comarca: String(processo.id_comarca),
           id_vara: String(processo.id_vara),
           data_distribuicao: processo.data_distribuicao ? processo.data_distribuicao.slice(0, 10) : '',
-          valor_causa: processo.valor_causa ?? '',
+          valor_causa: numeroParaMoeda(processo.valor_causa),
           id_situacao: String(processo.id_situacao),
         });
         setCarregando(false);
@@ -110,7 +112,7 @@ export default function ProcessoFormPage() {
       id_comarca: Number(form.id_comarca),
       id_vara: Number(form.id_vara),
       data_distribuicao: form.data_distribuicao,
-      valor_causa: form.valor_causa === '' ? null : Number(form.valor_causa),
+      valor_causa: moedaParaNumero(form.valor_causa),
       id_situacao: Number(form.id_situacao),
     };
     try {
@@ -226,14 +228,8 @@ export default function ProcessoFormPage() {
                 onChange={(e) => handleChange('data_distribuicao', e.target.value)}
               />
             </FormField>
-            <FormField label="Valor da causa" hint="Opcional">
-              <TextInput
-                type="number"
-                step="0.01"
-                min="0"
-                value={form.valor_causa}
-                onChange={(e) => handleChange('valor_causa', e.target.value)}
-              />
+            <FormField label="Valor da causa" hint="Opcional. Digite só os números; use vírgula para os centavos.">
+              <CampoMoeda value={form.valor_causa} onChange={(texto) => handleChange('valor_causa', texto)} />
             </FormField>
 
             <div className="col-span-full mt-2 flex justify-end gap-2">
