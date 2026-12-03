@@ -10,7 +10,8 @@
     "test": "node --test",
     "db:setup": "node scripts/db-setup.js",
     "db:seed": "node scripts/db-setup.js --seed",
-    "empresa:criar": "node scripts/criar-empresa.js"
+    "empresa:criar": "node scripts/criar-empresa.js",
+    "carga:varas": "node scripts/carga-varas.js"
   },
   "engines": {
     "node": ">=18"

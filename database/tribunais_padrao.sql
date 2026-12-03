@@ -74,5 +74,9 @@ INSERT INTO tribunal (nome_tribunal) VALUES
     ('Tribunal de Justiça de Santa Catarina'),
     ('Tribunal de Justiça de São Paulo'),
     ('Tribunal de Justiça de Sergipe'),
-    ('Tribunal de Justiça do Tocantins')
+    ('Tribunal de Justiça do Tocantins'),
+    -- Justiça Militar estadual
+    ('Tribunal de Justiça Militar de Minas Gerais'),
+    ('Tribunal de Justiça Militar do Rio Grande do Sul'),
+    ('Tribunal de Justiça Militar de São Paulo')
 ON CONFLICT (nome_tribunal) DO NOTHING;

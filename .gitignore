@@ -16,6 +16,9 @@ backend/dist/
 *.log
 npm-debug.log*
 
+# Cache da carga de comarcas/varas (scripts/carga-varas.js)
+backend/.cache-carga/
+
 # Arquivos temporários de upload (documentos jurídicos não devem ir pro repo)
 backend/uploads/
 backend/tmp/
