@@ -493,6 +493,16 @@ CREATE TABLE acordao (
         FOREIGN KEY (id_tribunal) REFERENCES tribunal(id_tribunal)
 );
 
+-- Origem dos dados que a IA grava nos pedidos do processo. Permite excluir uma
+-- sentença/acórdão e desfazer tudo o que veio dela (ver
+-- backend/src/repositories/decisaoExclusao.repository.js).
+--   id_sentenca / id_acordao : decisão que preencheu a instância (1º / 2º grau)
+--   criado_pela_analise      : o vínculo foi criado pela IA, não cadastrado à mão
+ALTER TABLE processo_pedidos
+    ADD COLUMN id_sentenca INTEGER REFERENCES sentenca(id_sentenca) ON DELETE SET NULL,
+    ADD COLUMN id_acordao  INTEGER REFERENCES acordao(id_acordao)   ON DELETE SET NULL,
+    ADD COLUMN criado_pela_analise BOOLEAN NOT NULL DEFAULT FALSE;
+
 -- ==========================
 -- 9. Índices
 -- [CORREÇÃO] Nenhum índice existia além das chaves primárias no script

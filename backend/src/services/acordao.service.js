@@ -1,6 +1,8 @@
 const acordaoRepository = require('../repositories/acordao.repository');
 const processoRepository = require('../repositories/processo.repository');
 const { desembargadorRepository, tipoAcordaoRepository, tribunalRepository } = require('../repositories/cadastros.repository');
+const analiseDecisaoRepository = require('../repositories/analiseDecisao.repository');
+const decisaoExclusaoRepository = require('../repositories/decisaoExclusao.repository');
 const { httpError } = require('../utils/httpError');
 
 async function ensureProcessoExists(idProcesso, idEmpresa) {
@@ -54,9 +56,21 @@ async function update(id, data, idEmpresa) {
   return acordaoRepository.update(id, data);
 }
 
-async function remove(id, idEmpresa) {
-  await getById(id, idEmpresa);
-  await acordaoRepository.remove(id);
+// Exclui a decisão junto com a análise de IA e tudo o que ela gerou no processo
+// (pedidos criados, resultados, juiz/relator). Ver decisaoExclusao.repository.js.
+async function remove(id, idEmpresa, { excluirPedidos = false } = {}) {
+  const decisao = await getById(id, idEmpresa);
+
+  if (decisao.id_analise) {
+    const analise = await analiseDecisaoRepository.findById(decisao.id_analise);
+    if (analise && ['Pendente', 'Em Análise'].includes(analise.status)) {
+      throw httpError(409, 'A análise desta decisão ainda está em andamento. Aguarde terminar para excluir.');
+    }
+  }
+
+  const resultado = await decisaoExclusaoRepository.excluirDecisao('acordao', id, { excluirPedidos });
+  if (!resultado) throw httpError(404, 'Acórdão não encontrada.');
+  return resultado;
 }
 
 module.exports = { listByProcesso, getById, create, update, remove };

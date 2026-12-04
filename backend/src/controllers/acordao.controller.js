@@ -35,10 +35,13 @@ const update = asyncHandler(async (req, res) => {
   res.json(updated);
 });
 
+// DELETE /api/acordaos/:id?excluirPedidos=true
+// Exclui a decisão, a análise de IA e o que veio dela. 200 com o resumo do que foi desfeito.
 const remove = asyncHandler(async (req, res) => {
   const id = parseId(req.params.id, 'Acórdão');
-  await acordaoService.remove(id, req.empresa.id_empresa);
-  res.status(204).send();
+  const excluirPedidos = ['true', '1'].includes(String(req.query.excluirPedidos ?? '').toLowerCase());
+  const resumo = await acordaoService.remove(id, req.empresa.id_empresa, { excluirPedidos });
+  res.json(resumo);
 });
 
 // POST /api/acordaos/:id/analisar - ver comentário equivalente em

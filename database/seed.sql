@@ -292,3 +292,25 @@ VALUES (
     (SELECT id_tribunal FROM tribunal WHERE nome_tribunal = 'Tribunal Regional do Trabalho da 15ª Região'),
     (SELECT id_analise FROM analise_decisao WHERE id_status_analise = (SELECT id_status_analise FROM status_analise WHERE tipo_analise = 'Pendente'))
 );
+
+-- ==========================
+-- Origem dos dados nos pedidos (para excluir uma decisão e desfazer o que veio
+-- dela). Mesma regra da database/migracao_exclusao_decisao_v1.sql.
+-- ==========================
+UPDATE processo_pedidos pp
+SET id_sentenca = (
+    SELECT s.id_sentenca FROM sentenca s
+    WHERE s.id_processo = pp.id_processo AND s.id_analise IS NOT NULL
+    ORDER BY s.id_sentenca DESC LIMIT 1
+)
+WHERE pp.id_sentenca IS NULL
+  AND (pp.resultado_sentenca IS NOT NULL OR pp.fundamentacao_sentenca IS NOT NULL OR pp.id_juiz IS NOT NULL);
+
+UPDATE processo_pedidos pp
+SET id_acordao = (
+    SELECT a.id_acordao FROM acordao a
+    WHERE a.id_processo = pp.id_processo AND a.id_analise IS NOT NULL
+    ORDER BY a.id_acordao DESC LIMIT 1
+)
+WHERE pp.id_acordao IS NULL
+  AND (pp.resultado_acordao IS NOT NULL OR pp.fundamentacao_acordao IS NOT NULL OR pp.id_desembargador IS NOT NULL);

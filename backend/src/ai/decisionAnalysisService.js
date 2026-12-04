@@ -92,7 +92,14 @@ function encontrarVinculo(vinculos, usados, pedidoIA, { exato, pedidosIA }) {
 async function applyPedidosResults(
   idProcesso,
   pedidosAnalisados,
-  { tipoDecisao, idJuiz = null, idDesembargador = null, idJuizPrimeiroGrau = null } = {}
+  {
+    tipoDecisao,
+    idDecisao = null,
+    idJuiz = null,
+    idDesembargador = null,
+    idJuizPrimeiroGrau = null,
+    idSentencaPrimeiroGrau = null,
+  } = {}
 ) {
   const pedidosIA = Array.isArray(pedidosAnalisados) ? pedidosAnalisados : [];
   const vinculos = [...(await processoPedidoRepository.findByProcesso(idProcesso))];
@@ -129,6 +136,7 @@ async function applyPedidosResults(
       vinculo = await processoPedidoRepository.create(idProcesso, {
         id_pedido: pedidoCatalogo.id_pedido,
         descricao,
+        criado_pela_analise: true, // permite desfazer ao excluir a decisão
       });
       vinculos.push(vinculo);
       usados.add(vinculo.id_processo_pedido);
@@ -145,27 +153,33 @@ async function applyPedidosResults(
       await processoPedidoRepository.registrarAcordao(vinculo.id_processo_pedido, {
         ...dados,
         id_desembargador: idDesembargador,
+        id_acordao: idDecisao,
       });
     } else {
-      await processoPedidoRepository.registrarSentenca(vinculo.id_processo_pedido, { ...dados, id_juiz: idJuiz });
+      await processoPedidoRepository.registrarSentenca(vinculo.id_processo_pedido, {
+        ...dados,
+        id_juiz: idJuiz,
+        id_sentenca: idDecisao,
+      });
     }
   }
 
   if (tipoDecisao !== 'acordao' && idJuiz) {
     const naoMencionados = vinculos.filter((v) => !usados.has(v.id_processo_pedido)).map((v) => v.id_processo_pedido);
-    await processoPedidoRepository.definirJuizNosPedidos(naoMencionados, idJuiz);
+    await processoPedidoRepository.definirJuizNosPedidos(naoMencionados, idJuiz, idDecisao);
   }
 
   if (tipoDecisao === 'acordao' && idJuizPrimeiroGrau) {
     const semJuiz = vinculos.filter((v) => v.id_juiz == null).map((v) => v.id_processo_pedido);
-    await processoPedidoRepository.definirJuizNosPedidos(semJuiz, idJuizPrimeiroGrau);
+    await processoPedidoRepository.definirJuizNosPedidos(semJuiz, idJuizPrimeiroGrau, idSentencaPrimeiroGrau);
   }
 }
 
 // Juiz de 1º grau do processo: o da sentença mais recente cadastrada.
 async function juizDaSentencaDoProcesso(idProcesso) {
   const sentencas = await sentencaRepository.findByProcesso(idProcesso);
-  return sentencas.find((s) => s.id_juiz)?.id_juiz ?? null;
+  const sentenca = sentencas.find((s) => s.id_juiz);
+  return { idJuiz: sentenca?.id_juiz ?? null, idSentenca: sentenca?.id_sentenca ?? null };
 }
 
 async function applyReformaSentenca(idAcordao, reformaSentencaIA) {
@@ -211,11 +225,14 @@ async function processAnalysis({ tipoDecisao, idDecisao, idProcesso, idAnalise, 
         console.warn('[decisionAnalysisService] Não foi possível preencher o tipo da sentença:', erro.message);
       }
     }
+    const primeiroGrau = tipoDecisao === 'acordao' ? await juizDaSentencaDoProcesso(idProcesso) : {};
     await applyPedidosResults(idProcesso, resultado.data.pedidos, {
       tipoDecisao,
+      idDecisao,
       idJuiz: tipoDecisao === 'sentenca' ? decisao?.id_juiz ?? null : null,
       idDesembargador: tipoDecisao === 'acordao' ? decisao?.id_relator ?? null : null,
-      idJuizPrimeiroGrau: tipoDecisao === 'acordao' ? await juizDaSentencaDoProcesso(idProcesso) : null,
+      idJuizPrimeiroGrau: primeiroGrau.idJuiz ?? null,
+      idSentencaPrimeiroGrau: primeiroGrau.idSentenca ?? null,
     });
 
     if (tipoDecisao === 'acordao') {

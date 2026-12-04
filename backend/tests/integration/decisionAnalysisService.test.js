@@ -174,7 +174,7 @@ function setupHarness({ analyzeDecisionImpl }) {
   // espelha a lógica SQL de processoPedido.repository.js
   const fakeProcessoPedidoRepo = {
     findByProcesso: async (idProcesso) => (state.pedidosVinculados.get(idProcesso) || []).map((p) => ({ ...p })),
-    create: async (idProcesso, { id_pedido, descricao = null }) => {
+    create: async (idProcesso, { id_pedido, descricao = null, criado_pela_analise = false }) => {
       const lista = state.pedidosVinculados.get(idProcesso) || [];
       const catalogo = state.pedidosCatalogo.find((c) => c.id_pedido === id_pedido);
       const item = {
@@ -189,13 +189,17 @@ function setupHarness({ analyzeDecisionImpl }) {
         id_desembargador: null,
         resultado_acordao: null,
         reformado: null,
+        criado_pela_analise,
+        id_sentenca: null,
+        id_acordao: null,
       };
       lista.push(item);
       state.pedidosVinculados.set(idProcesso, lista);
       return { ...item };
     },
-    registrarSentenca: async (idVinculo, { valor, resultado, id_juiz, descricao, fundamentacao }) => {
+    registrarSentenca: async (idVinculo, { valor, resultado, id_juiz, descricao, fundamentacao, id_sentenca }) => {
       const p = achar(idVinculo);
+      p.id_sentenca = id_sentenca ?? null;
       p.fundamentacao_sentenca = fundamentacao ?? p.fundamentacao_sentenca ?? null;
       p.valor = valor ?? p.valor;
       p.resultado_sentenca = resultado ?? null;
@@ -204,8 +208,9 @@ function setupHarness({ analyzeDecisionImpl }) {
       if (p.resultado_acordao == null) p.resultado = resultado ?? null;
       else if (resultado != null) p.reformado = p.resultado_acordao !== resultado;
     },
-    registrarAcordao: async (idVinculo, { valor, resultado, id_desembargador, descricao }) => {
+    registrarAcordao: async (idVinculo, { valor, resultado, id_desembargador, descricao, id_acordao }) => {
       const p = achar(idVinculo);
+      p.id_acordao = id_acordao ?? null;
       p.valor = valor ?? p.valor;
       p.resultado_acordao = resultado ?? null;
       p.id_desembargador = id_desembargador ?? null;
@@ -213,8 +218,12 @@ function setupHarness({ analyzeDecisionImpl }) {
       p.resultado = resultado ?? p.resultado;
       if (resultado != null && p.resultado_sentenca != null) p.reformado = resultado !== p.resultado_sentenca;
     },
-    definirJuizNosPedidos: async (idVinculos, idJuiz) => {
-      for (const id of idVinculos) achar(id).id_juiz = idJuiz;
+    definirJuizNosPedidos: async (idVinculos, idJuiz, idSentenca = null) => {
+      for (const id of idVinculos) {
+        const p = achar(id);
+        p.id_juiz = idJuiz;
+        p.id_sentenca = idSentenca;
+      }
     },
   };
 
@@ -923,6 +932,72 @@ test('decisionAnalysisService.processAnalysis', async (t) => {
       assert.equal(h.state.analises.get(914).status, 'Concluída');
       assert.equal(h.state.sentencas.get(54).id_tipo_sentenca, null);
       assert.equal(h.state.catalogos.tipoSentenca.length, 1);
+    } finally {
+      h.restore();
+    }
+  });
+
+  await t.test('origem dos dados: pedido criado pela IA é marcado e todos apontam para a decisão que os preencheu', async () => {
+    const h = setupHarness({
+      analyzeDecisionImpl: async () => ({
+        data: validAnalysisPayload({
+          tipo_sentenca: '',
+          pedidos: [pedidoIA('Horas extras', 'procedente'), pedidoIA('Adicional noturno', 'improcedente')],
+        }),
+        model: 'x', inputTokens: 1, outputTokens: 1,
+      }),
+    });
+    try {
+      h.state.sentencas.set(60, { id_sentenca: 60, id_processo: 80, id_juiz: 77, id_tipo_sentenca: null, id_analise: null });
+      // "Horas extras" já cadastrado à mão; "Danos morais" cadastrado e não mencionado pela IA
+      h.state.pedidosVinculados.set(80, [vinculo(1, 1, 'Horas extras'), vinculo(2, 2, 'Danos morais')]);
+      h.state.analises.set(920, novaAnalise(920));
+
+      await h.service.processAnalysis({ tipoDecisao: 'sentenca', idDecisao: 60, idProcesso: 80, idAnalise: 920, texto: 'Texto.' });
+
+      const lista = h.state.pedidosVinculados.get(80);
+      const horas = lista.find((p) => p.nome_pedido === 'Horas extras');
+      const naoMencionado = lista.find((p) => p.nome_pedido === 'Danos morais');
+      const criado = lista.find((p) => p.nome_pedido === 'Adicional Noturno');
+      assert.ok(criado, 'pedido novo deveria ter sido criado');
+      assert.equal(criado.criado_pela_analise, true);
+      assert.equal(horas.criado_pela_analise ?? false, false);
+      assert.equal(horas.id_sentenca, 60);
+      assert.equal(criado.id_sentenca, 60);
+      assert.equal(naoMencionado.id_sentenca, 60); // juiz veio desta sentença
+    } finally {
+      h.restore();
+    }
+  });
+
+  await t.test('origem dos dados: acórdão marca id_acordao e o juiz herdado aponta para a sentença', async () => {
+    const h = setupHarness({
+      analyzeDecisionImpl: async () => ({
+        data: validAnalysisPayload({
+          tipo_documento: 'acordao',
+          pedidos: [pedidoIA('Adicional noturno', 'procedente')],
+          acordao: { reforma_sentenca: null, tipo_acordao: '', relator: 'Maria Souza', desembargador1: '', desembargador2: '' },
+        }),
+        model: 'x', inputTokens: 1, outputTokens: 1,
+      }),
+    });
+    try {
+      h.state.sentencas.set(61, { id_sentenca: 61, id_processo: 81, id_juiz: 77, id_tipo_sentenca: 1, id_analise: null });
+      h.state.acordaos.set(45, {
+        id_acordao: 45, id_processo: 81, id_analise: null, reforma_sentenca: null,
+        id_tipo_acordao: null, id_tribunal: null, id_relator: null, id_desembargador1: null,
+        id_desembargador2: null, data_acordao: null,
+      });
+      h.state.pedidosVinculados.set(81, []);
+      h.state.analises.set(921, novaAnalise(921));
+
+      await h.service.processAnalysis({ tipoDecisao: 'acordao', idDecisao: 45, idProcesso: 81, idAnalise: 921, texto: 'Texto.' });
+
+      const p = h.state.pedidosVinculados.get(81)[0];
+      assert.equal(p.criado_pela_analise, true);
+      assert.equal(p.id_acordao, 45);
+      assert.equal(p.id_juiz, 77);
+      assert.equal(p.id_sentenca, 61);
     } finally {
       h.restore();
     }

@@ -87,3 +87,16 @@ export async function criarAcordao(idProcesso, payload) {
   const { data } = await api.post(`/processos/${idProcesso}/acordaos`, payload);
   return data;
 }
+
+// Exclui a sentença/acórdão, a análise de IA e o que veio dela (pedidos criados,
+// resultados, juiz/relator). `excluirPedidos` também remove os pedidos cadastrados
+// à mão que só tinham dados desta decisão. Retorna { pedidos_excluidos, pedidos_atualizados }.
+export async function excluirSentenca(idSentenca, { excluirPedidos = false } = {}) {
+  const { data } = await api.delete(`/sentencas/${idSentenca}`, { params: { excluirPedidos } });
+  return data;
+}
+
+export async function excluirAcordao(idAcordao, { excluirPedidos = false } = {}) {
+  const { data } = await api.delete(`/acordaos/${idAcordao}`, { params: { excluirPedidos } });
+  return data;
+}
