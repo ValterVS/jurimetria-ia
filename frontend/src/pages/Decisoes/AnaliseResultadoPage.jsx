@@ -8,6 +8,7 @@ import { StatusAnaliseBadge, ResultadoBadge } from '../../components/ui/Badge.js
 import { useAnalisePolling } from '../../hooks/useAnalisePolling.js';
 import { buscarAnalise } from '../../services/analises.service.js';
 import { formatarDataHora } from '../../utils/formatters.js';
+import CorrecaoPedidos from './CorrecaoPedidos.jsx';
 
 const STATUS_EM_ANDAMENTO = ['Pendente', 'Em Análise'];
 
@@ -53,6 +54,7 @@ export default function AnaliseResultadoPage() {
             {insights.necessita_revisao_humana && (
               <div className="flex items-center gap-2 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">
                 <AlertTriangle className="h-4 w-4" /> Esta análise foi marcada como necessitando revisão humana.
+                Confira e, se preciso, corrija o resultado dos pedidos abaixo.
               </div>
             )}
 
@@ -72,7 +74,9 @@ export default function AnaliseResultadoPage() {
               </div>
             </Card>
 
-            <Card title="Pedidos analisados">
+            <CorrecaoPedidos idAnalise={analise.id_analise} />
+
+            <Card title="Pedidos analisados (leitura original da IA)">
               {insights.pedidos.length === 0 ? (
                 <p className="text-sm text-slate-400">Nenhum pedido identificado no texto.</p>
               ) : (

@@ -27,6 +27,19 @@ async function findEmpresaId(id) {
   return rows[0]?.id_empresa ?? null;
 }
 
+// Decisão (sentença ou acórdão) dona da análise, com a empresa do processo.
+async function findDecisao(id) {
+  const { rows } = await pool.query(
+    `SELECT 'sentenca' AS tipo, s.id_sentenca AS id_decisao, s.id_processo, p.id_empresa
+       FROM sentenca s JOIN processos p ON p.id_processo = s.id_processo WHERE s.id_analise = $1
+     UNION ALL
+     SELECT 'acordao' AS tipo, a.id_acordao AS id_decisao, a.id_processo, p.id_empresa
+       FROM acordao a JOIN processos p ON p.id_processo = a.id_processo WHERE a.id_analise = $1`,
+    [id]
+  );
+  return rows[0] || null;
+}
+
 // cria a análise já como 'Pendente' (DEFAULT da coluna id_status_analise)
 async function create() {
   const { rows } = await pool.query('INSERT INTO analise_decisao DEFAULT VALUES RETURNING id_analise');
@@ -71,4 +84,4 @@ async function markErro(id, erroLog) {
   return findById(id);
 }
 
-module.exports = { findById, findEmpresaId, create, updateStatus, markConcluida, markErro };
+module.exports = { findById, findEmpresaId, findDecisao, create, updateStatus, markConcluida, markErro };

@@ -501,7 +501,9 @@ CREATE TABLE acordao (
 ALTER TABLE processo_pedidos
     ADD COLUMN id_sentenca INTEGER REFERENCES sentenca(id_sentenca) ON DELETE SET NULL,
     ADD COLUMN id_acordao  INTEGER REFERENCES acordao(id_acordao)   ON DELETE SET NULL,
-    ADD COLUMN criado_pela_analise BOOLEAN NOT NULL DEFAULT FALSE;
+    ADD COLUMN criado_pela_analise BOOLEAN NOT NULL DEFAULT FALSE,
+    -- resultado corrigido à mão pelo usuário na tela da análise
+    ADD COLUMN revisado_manualmente BOOLEAN NOT NULL DEFAULT FALSE;
 
 -- ==========================
 -- 9. Índices

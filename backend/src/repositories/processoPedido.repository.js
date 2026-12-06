@@ -68,6 +68,7 @@ async function registrarSentenca(idVinculo, { valor, resultado, id_juiz, descric
   await pool.query(
     `UPDATE processo_pedidos
      SET valor = COALESCE($1, valor),
+         revisado_manualmente = FALSE,
          id_sentenca = $7,
          resultado_sentenca = $2::varchar,
          id_juiz = $3,
@@ -89,6 +90,7 @@ async function registrarAcordao(idVinculo, { valor, resultado, id_desembargador,
   await pool.query(
     `UPDATE processo_pedidos
      SET valor = COALESCE($1, valor),
+         revisado_manualmente = FALSE,
          id_acordao = $7,
          resultado_acordao = $2::varchar,
          id_desembargador = $3,
@@ -114,6 +116,56 @@ async function definirJuizNosPedidos(idVinculos, idJuiz, idSentenca = null) {
   );
 }
 
+// Pedidos do processo preenchidos por uma decisão (para a tela de correção da
+// análise). `resultado` é o da instância da decisão (sentença ou acórdão).
+const INSTANCIAS = {
+  sentenca: { slot: 'id_sentenca', resultado: 'resultado_sentenca', fundamentacao: 'fundamentacao_sentenca' },
+  acordao: { slot: 'id_acordao', resultado: 'resultado_acordao', fundamentacao: 'fundamentacao_acordao' },
+};
+
+async function findByDecisao(tipo, idDecisao) {
+  const c = INSTANCIAS[tipo];
+  const { rows } = await pool.query(
+    `SELECT pp.id_processo_pedido, pe.nome_pedido, pp.descricao,
+            pp.${c.resultado} AS resultado, pp.${c.fundamentacao} AS fundamentacao,
+            pp.revisado_manualmente
+     FROM processo_pedidos pp
+     JOIN pedidos pe ON pe.id_pedido = pp.id_pedido
+     WHERE pp.${c.slot} = $1
+     ORDER BY pe.nome_pedido ASC, pp.descricao ASC NULLS FIRST, pp.id_processo_pedido ASC`,
+    [idDecisao]
+  );
+  return rows;
+}
+
+// Correção manual do resultado de um pedido naquela instância. Recalcula o
+// resultado atual (status) e a marca de reforma, como na análise da IA.
+// Retorna a linha atualizada, ou null se o pedido não pertence à decisão.
+async function corrigirResultado(tipo, idDecisao, idVinculo, resultado) {
+  const sql =
+    tipo === 'sentenca'
+      ? `UPDATE processo_pedidos
+         SET resultado_sentenca = $1::varchar,
+             revisado_manualmente = TRUE,
+             resultado = CASE WHEN resultado_acordao IS NULL THEN $1::varchar ELSE resultado END,
+             reformado = CASE WHEN resultado_acordao IS NOT NULL AND $1::varchar IS NOT NULL
+                              THEN resultado_acordao <> $1::varchar ELSE NULL END
+         WHERE id_processo_pedido = $2 AND id_sentenca = $3
+         RETURNING id_processo_pedido`
+      : `UPDATE processo_pedidos
+         SET resultado_acordao = $1::varchar,
+             revisado_manualmente = TRUE,
+             resultado = COALESCE($1::varchar, resultado_sentenca),
+             reformado = CASE WHEN $1::varchar IS NOT NULL AND resultado_sentenca IS NOT NULL
+                              THEN $1::varchar <> resultado_sentenca ELSE NULL END
+         WHERE id_processo_pedido = $2 AND id_acordao = $3
+         RETURNING id_processo_pedido`;
+  const { rows } = await pool.query(sql, [resultado ?? null, idVinculo, idDecisao]);
+  if (rows.length === 0) return null;
+  const todos = await findByDecisao(tipo, idDecisao);
+  return todos.find((p) => p.id_processo_pedido === idVinculo) || null;
+}
+
 async function remove(idProcesso, idVinculo) {
   const { rowCount } = await pool.query(
     'DELETE FROM processo_pedidos WHERE id_processo = $1 AND id_processo_pedido = $2',
@@ -130,5 +182,7 @@ module.exports = {
   registrarSentenca,
   registrarAcordao,
   definirJuizNosPedidos,
+  findByDecisao,
+  corrigirResultado,
   remove,
 };

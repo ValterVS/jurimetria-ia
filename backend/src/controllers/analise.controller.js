@@ -1,11 +1,12 @@
 const asyncHandler = require('../utils/asyncHandler');
 const { httpError } = require('../utils/httpError');
 const decisionAnalysisService = require('../ai/decisionAnalysisService');
+const analisePedidosService = require('../services/analisePedidos.service');
 
-function parseId(rawId) {
+function parseId(rawId, label = 'Análise') {
   const id = Number(rawId);
   if (!Number.isInteger(id) || id <= 0) {
-    throw httpError(400, 'Análise: id inválido.');
+    throw httpError(400, `${label}: id inválido.`);
   }
   return id;
 }
@@ -15,4 +16,22 @@ const getById = asyncHandler(async (req, res) => {
   res.json(analise);
 });
 
-module.exports = { getById };
+// GET /api/analises/:id/pedidos - pedidos preenchidos por esta análise (editáveis)
+const listarPedidos = asyncHandler(async (req, res) => {
+  const dados = await analisePedidosService.listar(parseId(req.params.id), req.empresa.id_empresa);
+  res.json(dados);
+});
+
+// PUT /api/analises/:id/pedidos/:idVinculo  { resultado: 'procedente' | ... | null }
+const corrigirPedido = asyncHandler(async (req, res) => {
+  const resultado = req.body?.resultado === '' ? null : req.body?.resultado ?? null;
+  const pedido = await analisePedidosService.corrigirResultado(
+    parseId(req.params.id),
+    parseId(req.params.idVinculo, 'Pedido'),
+    resultado,
+    req.empresa.id_empresa
+  );
+  res.json(pedido);
+});
+
+module.exports = { getById, listarPedidos, corrigirPedido };
