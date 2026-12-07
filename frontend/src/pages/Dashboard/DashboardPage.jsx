@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+import { AlertTriangle } from 'lucide-react';
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import Header from '../../layouts/Header.jsx';
 import Card from '../../components/ui/Card.jsx';
@@ -52,7 +54,11 @@ export default function DashboardPage() {
               <KpiCard
                 label="Valor total de condenação"
                 value={formatarMoeda(data.valor_total_condenacao)}
-                hint={`${data.processos_no_calculo} de ${data.total_processos} processo(s) com decisão analisada`}
+                hint={
+                  data.processos_sem_valor_condenacao?.total > 0
+                    ? `${data.processos_no_calculo} de ${data.total_processos} processo(s) · ${data.processos_sem_valor_condenacao.total} aguardando valor`
+                    : `${data.processos_no_calculo} de ${data.total_processos} processo(s) com decisão analisada`
+                }
               />
               <KpiCard
                 label="Total de benefícios"
@@ -60,6 +66,37 @@ export default function DashboardPage() {
                 hint="Valor da causa menos a condenação"
               />
             </div>
+
+            {data.processos_sem_valor_condenacao?.total > 0 && (
+              <Card title={`Processos aguardando o valor da condenação (${data.processos_sem_valor_condenacao.total})`}>
+                <div className="mb-3 flex items-start gap-2 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                  <span>
+                    A IA não identificou o valor da condenação destes processos, então eles ficam fora dos totais de
+                    condenação e benefício. Informe o valor e eles entram no cálculo.
+                  </span>
+                </div>
+                <ul className="divide-y divide-slate-100">
+                  {data.processos_sem_valor_condenacao.itens.map((p) => (
+                    <li key={p.id_analise} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5 text-sm">
+                      <span className="min-w-0 flex-1 break-words font-medium text-slate-800">{p.numero_processo}</span>
+                      <span className="text-xs text-slate-500">
+                        {p.tipo_decisao === 'acordao' ? 'Acórdão' : 'Sentença'} · causa {formatarMoeda(p.valor_causa)}
+                      </span>
+                      <Link to={`/analises/${p.id_analise}`} className="font-medium text-brand-600 hover:underline">
+                        Informar valor
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                {data.processos_sem_valor_condenacao.total > data.processos_sem_valor_condenacao.itens.length && (
+                  <p className="mt-3 text-xs text-slate-400">
+                    Mostrando {data.processos_sem_valor_condenacao.itens.length} de{' '}
+                    {data.processos_sem_valor_condenacao.total}. Os demais aparecem conforme estes forem preenchidos.
+                  </p>
+                )}
+              </Card>
+            )}
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
               <Card title="10 pedidos mais frequentes" className="lg:col-span-3">
@@ -126,7 +163,8 @@ export default function DashboardPage() {
 
             <p className="text-xs text-slate-400">
               Condenação e benefício consideram só os processos com decisão analisada (o acórdão, quando houver; senão a
-              sentença). Processo julgado improcedente conta com condenação zero, ou seja, o valor da causa inteiro é benefício.
+              sentença). O valor da condenação é o informado por você, ou o identificado pela IA. Processo julgado
+              improcedente conta com condenação zero, ou seja, o valor da causa inteiro é benefício.
             </p>
           </>
         )}

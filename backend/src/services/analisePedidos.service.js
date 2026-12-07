@@ -44,4 +44,26 @@ async function corrigirResultado(idAnalise, idVinculo, resultado, idEmpresa) {
   return atualizado;
 }
 
-module.exports = { listar, corrigirResultado, RESULTADOS };
+const VALOR_MAXIMO = 9999999999999; // cabe em NUMERIC(15,2)
+
+// Valor da condenação informado pelo usuário quando a IA não o identificou
+// (ou para corrigi-lo). null remove o valor manual e volta ao da IA.
+async function definirCondenacao(idAnalise, valor, idEmpresa) {
+  let numero = null;
+  if (valor !== null && valor !== undefined && valor !== '') {
+    numero = typeof valor === 'number' ? valor : Number(String(valor).replace(',', '.'));
+    if (!Number.isFinite(numero) || numero < 0 || numero > VALOR_MAXIMO) {
+      throw httpError(400, 'Valor da condenação inválido. Informe um número maior ou igual a zero.');
+    }
+    numero = Math.round(numero * 100) / 100;
+  }
+
+  await decisaoDaAnalise(idAnalise, idEmpresa);
+  const analise = await analiseDecisaoRepository.findById(idAnalise);
+  if (!analise || analise.status !== 'Concluída') {
+    throw httpError(409, 'A análise ainda não foi concluída.');
+  }
+  return analiseDecisaoRepository.setValorCondenacaoManual(idAnalise, numero);
+}
+
+module.exports = { listar, corrigirResultado, definirCondenacao, RESULTADOS };

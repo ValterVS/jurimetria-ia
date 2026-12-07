@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, FileText, Gavel, Trash2 } from 'lucide-react';
+import { Plus, FileText, Gavel, Trash2, AlertTriangle } from 'lucide-react';
 import Card from '../../../components/ui/Card.jsx';
 import Button from '../../../components/ui/Button.jsx';
 import Table from '../../../components/ui/Table.jsx';
@@ -16,9 +16,56 @@ import {
   excluirSentenca,
   excluirAcordao,
 } from '../../../services/processos.service.js';
-import { formatarData } from '../../../utils/formatters.js';
+import { formatarData, formatarMoeda } from '../../../utils/formatters.js';
+import FormCondenacao from '../../Decisoes/FormCondenacao.jsx';
 
 const STATUS_EM_ANDAMENTO = ['Pendente', 'Em Análise'];
+
+function paraNumero(v) {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+// Coluna "Condenação": valor (informado ou da IA) ou, quando a IA não
+// identificou e ninguém informou, um alerta para o usuário informar.
+function CelulaCondenacao({ r, onInformar }) {
+  if (r.status_analise !== 'Concluída') return <span className="text-slate-400">-</span>;
+  const manual = paraNumero(r.valor_condenacao_manual);
+  const ia = paraNumero(r.valor_condenacao_ia);
+
+  if (r.condenacao_pendente) {
+    return (
+      <button
+        type="button"
+        title="A IA não identificou o valor da condenação. Clique para informar."
+        onClick={(e) => {
+          e.stopPropagation();
+          onInformar(r);
+        }}
+        className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-800 hover:bg-amber-200"
+      >
+        <AlertTriangle className="h-3.5 w-3.5" /> Informar valor
+      </button>
+    );
+  }
+
+  const valor = manual ?? ia;
+  return (
+    <button
+      type="button"
+      title="Ver ou alterar o valor da condenação"
+      onClick={(e) => {
+        e.stopPropagation();
+        onInformar(r);
+      }}
+      className="text-left text-slate-700 hover:underline"
+    >
+      {valor !== null ? formatarMoeda(valor) : '-'}
+      {manual !== null && <span className="ml-1 text-xs text-slate-400">(informado)</span>}
+    </button>
+  );
+}
 
 function BotaoExcluir({ onClick, disabled, titulo }) {
   return (
@@ -80,6 +127,16 @@ export default function DecisoesTab({ idProcesso }) {
 
   const rotuloAlvo = alvo?.tipo === 'sentenca' ? 'sentença' : 'acórdão';
 
+  // decisão cujo valor de condenação está sendo informado
+  const [condenacaoAlvo, setCondenacaoAlvo] = useState(null);
+  function fecharCondenacao() {
+    setCondenacaoAlvo(null);
+    recarregarSentencas();
+    recarregarAcordaos();
+  }
+
+  const pendencias = [...(sentencas || []), ...(acordaos || [])].filter((d) => d.condenacao_pendente).length;
+
   return (
     <div className="space-y-6">
       <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
@@ -87,6 +144,15 @@ export default function DecisoesTab({ idProcesso }) {
         um, o juiz e o relator, e adiciona o que ainda não estiver na aba <strong>Pedidos</strong>. Colocou a decisão
         no lugar errado? Use a lixeira para excluir a decisão e tudo o que a análise gerou, e cadastre de novo.
       </div>
+      {pendencias > 0 && (
+        <div className="flex items-start gap-2 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+          <span>
+            A IA não identificou o valor da condenação desta decisão. Clique em <strong>Informar valor</strong> na
+            coluna Condenação para este processo entrar no cálculo do Dashboard.
+          </span>
+        </div>
+      )}
       <Card
         title="Sentenças"
         actions={
@@ -110,6 +176,11 @@ export default function DecisoesTab({ idProcesso }) {
               { key: 'data_sentenca', header: 'Data', render: (r) => formatarData(r.data_sentenca) },
               { key: 'nome_juiz', header: 'Juiz', render: (r) => r.nome_juiz || '-' },
               { key: 'nome_tipo_sentenca', header: 'Tipo', render: (r) => r.nome_tipo_sentenca || '-' },
+              {
+                key: 'condenacao',
+                header: 'Condenação',
+                render: (r) => <CelulaCondenacao r={r} onInformar={(d) => setCondenacaoAlvo(d)} />,
+              },
               {
                 key: 'status_analise',
                 header: 'Análise de IA',
@@ -166,6 +237,11 @@ export default function DecisoesTab({ idProcesso }) {
                 render: (r) => (r.reforma_sentenca === null ? '-' : r.reforma_sentenca ? 'Sim' : 'Não'),
               },
               {
+                key: 'condenacao',
+                header: 'Condenação',
+                render: (r) => <CelulaCondenacao r={r} onInformar={(d) => setCondenacaoAlvo(d)} />,
+              },
+              {
                 key: 'status_analise',
                 header: 'Análise de IA',
                 render: (r) =>
@@ -191,6 +267,25 @@ export default function DecisoesTab({ idProcesso }) {
           />
         )}
       </Card>
+
+      <Modal open={Boolean(condenacaoAlvo)} onClose={fecharCondenacao} title="Valor da condenação">
+        {condenacaoAlvo && (
+          <FormCondenacao
+            key={condenacaoAlvo.id_analise}
+            idAnalise={condenacaoAlvo.id_analise}
+            valorIa={paraNumero(condenacaoAlvo.valor_condenacao_ia)}
+            valorManual={paraNumero(condenacaoAlvo.valor_condenacao_manual)}
+            improcedente={condenacaoAlvo.resultado_geral_ia === 'improcedente'}
+            onSalvo={(novo) =>
+              setCondenacaoAlvo((d) => ({
+                ...d,
+                valor_condenacao_manual: novo,
+                condenacao_pendente: novo === null && d.valor_condenacao_ia === null && d.resultado_geral_ia !== 'improcedente',
+              }))
+            }
+          />
+        )}
+      </Modal>
 
       <Modal open={Boolean(alvo)} onClose={() => !excluindo && setAlvo(null)} title={`Excluir ${rotuloAlvo}`}>
         <p className="text-sm text-slate-700">

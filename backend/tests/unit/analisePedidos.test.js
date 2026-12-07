@@ -178,3 +178,78 @@ test('listagem usa as colunas da instância da decisão', async () => {
     h.restore();
   }
 });
+
+// ---------- valor da condenação manual ----------
+function setupCondenacao({ decisao = { tipo: 'sentenca', id_decisao: 7, id_processo: 10, id_empresa: 1 }, status = 'Concluída' } = {}) {
+  const gravados = [];
+  const restore = mockModule(paths.analiseRepo, {
+    findDecisao: async () => decisao,
+    findById: async () => ({ id_analise: 5, status }),
+    setValorCondenacaoManual: async (id, valor) => {
+      gravados.push([id, valor]);
+      return { id_analise: id, valor_condenacao_manual: valor };
+    },
+  });
+  const restorePedido = mockModule(paths.pedidoRepo, {});
+  clearCache(paths.service);
+  return {
+    gravados,
+    service: require(paths.service),
+    restore: () => {
+      restore();
+      restorePedido();
+      clearCache(paths.service);
+    },
+  };
+}
+
+test('condenação manual: grava o valor, aceita vírgula e arredonda em centavos', async () => {
+  const h = setupCondenacao();
+  try {
+    await h.service.definirCondenacao(5, 1500.456, 1);
+    await h.service.definirCondenacao(5, '2500,5', 1);
+    await h.service.definirCondenacao(5, 0, 1);
+    assert.deepEqual(h.gravados, [[5, 1500.46], [5, 2500.5], [5, 0]]);
+  } finally {
+    h.restore();
+  }
+});
+
+test('condenação manual: vazio/null remove o valor manual', async () => {
+  const h = setupCondenacao();
+  try {
+    await h.service.definirCondenacao(5, null, 1);
+    await h.service.definirCondenacao(5, '', 1);
+    assert.deepEqual(h.gravados, [[5, null], [5, null]]);
+  } finally {
+    h.restore();
+  }
+});
+
+test('condenação manual: rejeita valor inválido, negativo ou enorme', async () => {
+  const h = setupCondenacao();
+  try {
+    for (const v of ['abc', -1, Infinity, 1e14]) {
+      await assert.rejects(() => h.service.definirCondenacao(5, v, 1), { status: 400 });
+    }
+    assert.equal(h.gravados.length, 0);
+  } finally {
+    h.restore();
+  }
+});
+
+test('condenação manual: análise de outra empresa é 404 e não concluída é 409', async () => {
+  let h = setupCondenacao();
+  try {
+    await assert.rejects(() => h.service.definirCondenacao(5, 10, 2), { status: 404 });
+  } finally {
+    h.restore();
+  }
+  h = setupCondenacao({ status: 'Processando' });
+  try {
+    await assert.rejects(() => h.service.definirCondenacao(5, 10, 1), { status: 409 });
+    assert.equal(h.gravados.length, 0);
+  } finally {
+    h.restore();
+  }
+});

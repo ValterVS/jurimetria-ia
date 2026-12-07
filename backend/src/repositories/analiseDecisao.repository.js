@@ -4,7 +4,8 @@ const SELECT_BASE = `
   SELECT
     ad.id_analise, ad.id_status_analise, sa.tipo_analise AS status,
     ad.plataforma_utilizada, ad.input_tokens, ad.output_tokens,
-    ad.insights_json, ad.data_processamento, ad.erro_log
+    ad.insights_json, ad.data_processamento, ad.erro_log,
+    ad.valor_condenacao_manual
   FROM analise_decisao ad
   JOIN status_analise sa ON sa.id_status_analise = ad.id_status_analise
 `;
@@ -84,4 +85,19 @@ async function markErro(id, erroLog) {
   return findById(id);
 }
 
-module.exports = { findById, findEmpresaId, findDecisao, create, updateStatus, markConcluida, markErro };
+// Valor da condenação informado pelo usuário (null limpa e volta ao valor da IA).
+async function setValorCondenacaoManual(id, valor) {
+  await pool.query('UPDATE analise_decisao SET valor_condenacao_manual = $1 WHERE id_analise = $2', [valor, id]);
+  return findById(id);
+}
+
+module.exports = {
+  findById,
+  findEmpresaId,
+  findDecisao,
+  create,
+  updateStatus,
+  markConcluida,
+  markErro,
+  setValorCondenacaoManual,
+};

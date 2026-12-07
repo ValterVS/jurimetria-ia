@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import Header from '../../layouts/Header.jsx';
@@ -9,8 +10,32 @@ import { useAnalisePolling } from '../../hooks/useAnalisePolling.js';
 import { buscarAnalise } from '../../services/analises.service.js';
 import { formatarDataHora } from '../../utils/formatters.js';
 import CorrecaoPedidos from './CorrecaoPedidos.jsx';
+import FormCondenacao from './FormCondenacao.jsx';
 
 const STATUS_EM_ANDAMENTO = ['Pendente', 'Em Análise'];
+
+function paraNumero(v) {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+// Valor da condenação: o que a IA identificou + campo para o usuário informar.
+function CardCondenacao({ analise, insights }) {
+  const valorIa = paraNumero(insights.valores_identificados?.valor_condenacao);
+  const [valorManual, setValorManual] = useState(paraNumero(analise.valor_condenacao_manual));
+  return (
+    <Card title="Valor da condenação">
+      <FormCondenacao
+        idAnalise={analise.id_analise}
+        valorIa={valorIa}
+        valorManual={valorManual}
+        improcedente={insights.resultado_geral === 'improcedente'}
+        onSalvo={setValorManual}
+      />
+    </Card>
+  );
+}
 
 export default function AnaliseResultadoPage() {
   const { id } = useParams();
@@ -75,6 +100,8 @@ export default function AnaliseResultadoPage() {
             </Card>
 
             <CorrecaoPedidos idAnalise={analise.id_analise} />
+
+            <CardCondenacao analise={analise} insights={insights} />
 
             <Card title="Pedidos analisados (leitura original da IA)">
               {insights.pedidos.length === 0 ? (

@@ -34,4 +34,14 @@ const corrigirPedido = asyncHandler(async (req, res) => {
   res.json(pedido);
 });
 
-module.exports = { getById, listarPedidos, corrigirPedido };
+// PUT /api/analises/:id/condenacao  { valor: number | null }
+const definirCondenacao = asyncHandler(async (req, res) => {
+  const analise = await analisePedidosService.definirCondenacao(
+    parseId(req.params.id),
+    req.body?.valor ?? null,
+    req.empresa.id_empresa
+  );
+  res.json(analise);
+});
+
+module.exports = { getById, listarPedidos, corrigirPedido, definirCondenacao };

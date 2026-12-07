@@ -1,4 +1,5 @@
 const pool = require('../config/db');
+const { decisaoVigenteLateral, condenacaoEfetiva } = require('./decisaoVigente.sql');
 
 // Consultas do Dashboard (panorama geral da empresa logada). Todas filtradas
 // por id_empresa, sempre por parâmetro.
@@ -59,10 +60,12 @@ async function getTopPedidos(idEmpresa, limite = 10) {
 // Condenação e benefício.
 // Para cada processo vale a decisão ANALISADA mais recente (o acórdão prevalece
 // sobre a sentença):
-//   - se a análise trouxe valor de condenação, usa esse valor;
+//   - se o usuário informou o valor da condenação, usa esse valor;
+//   - senão, se a análise trouxe valor de condenação, usa esse valor;
 //   - se o resultado geral foi improcedente, a condenação é 0 (o benefício é o
 //     valor da causa inteiro);
-//   - nos demais casos o valor é desconhecido e o processo fica fora do cálculo.
+//   - nos demais casos o valor é desconhecido e o processo fica fora do cálculo
+//     (aparece na lista de pendentes para o usuário informar).
 // Processos ainda sem decisão analisada também ficam de fora.
 // Benefício = valor da causa - condenação, nos processos considerados.
 async function getCondenacao(idEmpresa) {
@@ -70,33 +73,17 @@ async function getCondenacao(idEmpresa) {
     `WITH ultima AS (
        SELECT
          p.valor_causa,
-         COALESCE(
-           (SELECT ad.insights_json
-            FROM acordao a
-            JOIN analise_decisao ad ON ad.id_analise = a.id_analise
-            WHERE a.id_processo = p.id_processo AND ad.insights_json IS NOT NULL
-            ORDER BY a.data_acordao DESC NULLS LAST, a.id_acordao DESC
-            LIMIT 1),
-           (SELECT ad.insights_json
-            FROM sentenca s
-            JOIN analise_decisao ad ON ad.id_analise = s.id_analise
-            WHERE s.id_processo = p.id_processo AND ad.insights_json IS NOT NULL
-            ORDER BY s.id_sentenca DESC
-            LIMIT 1)
-         ) AS analise
+         ad.valor_condenacao_manual,
+         ad.insights_json AS analise
        FROM processos p
+       ${decisaoVigenteLateral('p.id_processo')}
+       LEFT JOIN analise_decisao ad ON ad.id_analise = v.id_analise
        WHERE p.id_empresa = $1
      ),
      cond AS (
        SELECT
          valor_causa,
-         CASE
-           WHEN analise IS NULL THEN NULL
-           WHEN analise->'valores_identificados'->>'valor_condenacao' IS NOT NULL
-             THEN (analise->'valores_identificados'->>'valor_condenacao')::numeric
-           WHEN analise->>'resultado_geral' = 'improcedente' THEN 0
-           ELSE NULL
-         END AS valor_condenacao
+         ${condenacaoEfetiva('analise', 'valor_condenacao_manual')} AS valor_condenacao
        FROM ultima
      )
      SELECT
@@ -110,4 +97,40 @@ async function getCondenacao(idEmpresa) {
   return rows[0];
 }
 
-module.exports = { getTotais, getPorCategoria, getPorSituacao, getTopPedidos, getCondenacao };
+// Processos que têm decisão analisada, mas cujo valor de condenação não foi
+// identificado pela IA nem informado pelo usuário. Ficam fora do cálculo de
+// condenação/benefício até alguém informar o valor.
+async function getSemCondenacao(idEmpresa, limite = 20) {
+  const { rows } = await pool.query(
+    `SELECT *, COUNT(*) OVER()::int AS total_pendentes
+     FROM (
+       SELECT
+         p.id_processo,
+         p.numero_processo,
+         p.valor_causa,
+         v.tipo AS tipo_decisao,
+         v.id_analise
+       FROM processos p
+       ${decisaoVigenteLateral('p.id_processo')}
+       JOIN analise_decisao ad ON ad.id_analise = v.id_analise
+       WHERE p.id_empresa = $1
+         AND ${condenacaoEfetiva('ad.insights_json', 'ad.valor_condenacao_manual')} IS NULL
+     ) t
+     ORDER BY id_processo DESC
+     LIMIT $2`,
+    [idEmpresa, limite]
+  );
+  return {
+    total: rows.length ? rows[0].total_pendentes : 0,
+    itens: rows.map(({ total_pendentes, ...resto }) => resto),
+  };
+}
+
+module.exports = {
+  getTotais,
+  getPorCategoria,
+  getPorSituacao,
+  getTopPedidos,
+  getCondenacao,
+  getSemCondenacao,
+};

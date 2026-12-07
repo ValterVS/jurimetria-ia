@@ -406,6 +406,7 @@ CREATE TABLE analise_decisao (
     insights_json           JSONB,       -- resposta estruturada da IA
     data_processamento      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     erro_log                TEXT,
+    valor_condenacao_manual NUMERIC(15,2), -- informado pelo usuário quando a IA não identifica
 
     CONSTRAINT fk_analise_decisao_status
         FOREIGN KEY (id_status_analise)

@@ -1,4 +1,5 @@
 const pool = require('../config/db');
+const { decisaoVigenteLateral, colunasCondenacao } = require('./decisaoVigente.sql');
 
 const SELECT_BASE = `
   SELECT
@@ -8,7 +9,8 @@ const SELECT_BASE = `
     s.id_tribunal, t.nome_tribunal,
     s.id_comarca, c.nome_comarca,
     s.id_vara, v.nome_vara,
-    sa.tipo_analise AS status_analise
+    sa.tipo_analise AS status_analise,
+    ${colunasCondenacao('sentenca', 's.id_sentenca')}
   FROM sentenca s
   JOIN juiz j ON j.id_juiz = s.id_juiz
   LEFT JOIN tipo_sentenca ts ON ts.id_tipo_sentenca = s.id_tipo_sentenca
@@ -17,6 +19,7 @@ const SELECT_BASE = `
   LEFT JOIN vara v ON v.id_vara = s.id_vara
   LEFT JOIN analise_decisao ad ON ad.id_analise = s.id_analise
   LEFT JOIN status_analise sa ON sa.id_status_analise = ad.id_status_analise
+  ${decisaoVigenteLateral('s.id_processo', 'vig')}
 `;
 
 async function findByProcesso(idProcesso) {
