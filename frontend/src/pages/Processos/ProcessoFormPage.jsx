@@ -137,7 +137,7 @@ export default function ProcessoFormPage() {
   return (
     <>
       <Header title={editando ? 'Editar processo' : 'Novo processo'} />
-      <div className="p-8">
+      <div className="p-4 sm:p-8">
         <Card>
           <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-x-6 md:grid-cols-2">
             <FormField label="Número do processo">

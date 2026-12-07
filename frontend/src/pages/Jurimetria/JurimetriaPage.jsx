@@ -20,16 +20,16 @@ export default function JurimetriaPage() {
   return (
     <>
       <Header title="Jurimetria" subtitle="Estatísticas históricas de resultados, por pedido, julgador e tribunal" />
-      <div className="space-y-6 p-8">
+      <div className="space-y-6 p-4 sm:p-8">
         <FiltrosBar filtros={filtros} onChange={setFiltros} onLimpar={() => setFiltros({})} />
 
         <div className="border-b border-slate-200">
-          <nav className="flex gap-6">
+          <nav className="flex gap-5 overflow-x-auto sm:gap-6">
             {TABS.map((tab) => (
               <button
                 key={tab.key}
                 onClick={() => setAba(tab.key)}
-                className={`border-b-2 py-3 text-sm font-medium ${
+                className={`flex-shrink-0 whitespace-nowrap border-b-2 py-3 text-sm font-medium ${
                   aba === tab.key ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-500 hover:text-slate-700'
                 }`}
               >

@@ -100,14 +100,14 @@ export default function JuizDashboardCard({ juiz, defaultOpen = false }) {
       <button
         type="button"
         onClick={() => setAberto((v) => !v)}
-        className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-4 text-left"
+        className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4 text-left sm:px-5"
       >
-        <span className="flex items-center gap-2">
+        <span className="flex min-w-0 items-center gap-2">
           <Seta className="h-4 w-4 shrink-0 text-slate-400" />
-          <span className="text-sm font-semibold text-slate-900">{nome}</span>
+          <span className="min-w-0 break-words text-sm font-semibold text-slate-900">{nome}</span>
         </span>
-        <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
-          <span className="w-44">
+        <span className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 sm:w-auto">
+          <span className="w-32 sm:w-44">
             <BarraChance
               procedentes={juiz.procedentes}
               improcedentes={juiz.improcedentes}
@@ -121,7 +121,7 @@ export default function JuizDashboardCard({ juiz, defaultOpen = false }) {
       </button>
 
       {aberto && (
-        <div className="space-y-5 border-t border-slate-100 px-5 py-5">
+        <div className="space-y-5 border-t border-slate-100 px-4 py-5 sm:px-5">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <Indicador
               cor={CORES_RESULTADO.procedentes}

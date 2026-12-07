@@ -64,13 +64,13 @@ export default function ProcessoDetalhePage() {
         }
       />
 
-      <div className="border-b border-slate-200 bg-white px-8">
-        <nav className="flex gap-6">
+      <div className="border-b border-slate-200 bg-white px-4 sm:px-8">
+        <nav className="-mx-4 flex gap-5 overflow-x-auto px-4 sm:mx-0 sm:gap-6 sm:px-0">
           {TABS.map((tab) => (
             <button
               key={tab.key}
               onClick={() => setAba(tab.key)}
-              className={`border-b-2 py-3 text-sm font-medium ${
+              className={`flex-shrink-0 whitespace-nowrap border-b-2 py-3 text-sm font-medium ${
                 aba === tab.key ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-500 hover:text-slate-700'
               }`}
             >
@@ -80,7 +80,7 @@ export default function ProcessoDetalhePage() {
         </nav>
       </div>
 
-      <div className="p-8">
+      <div className="p-4 sm:p-8">
         {aba === 'geral' && <VisaoGeralTab processo={processo} />}
         {aba === 'partes' && <PartesTab idProcesso={id} />}
         {aba === 'pedidos' && <PedidosTab idProcesso={id} />}

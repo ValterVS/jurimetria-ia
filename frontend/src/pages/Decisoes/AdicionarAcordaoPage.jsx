@@ -106,7 +106,7 @@ export default function AdicionarAcordaoPage() {
   return (
     <>
       <Header title="Adicionar acórdão" subtitle={`Processo #${idProcesso}`} />
-      <div className="max-w-2xl space-y-6 p-8">
+      <div className="max-w-2xl space-y-6 p-4 sm:p-8">
         <Card title="1. Dados do acórdão (todos opcionais)">
           <form onSubmit={handleCriarAcordao}>
             <CatalogCombobox

@@ -179,8 +179,8 @@ export default function ResumoSection({ filtros }) {
           <ResponsiveContainer width="100%" height={280}>
             <LineChart data={data.por_periodo}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="periodo" tick={{ fontSize: 12 }} />
-              <YAxis unit="%" tick={{ fontSize: 12 }} />
+              <XAxis dataKey="periodo" tick={{ fontSize: 12 }} minTickGap={24} />
+              <YAxis unit="%" tick={{ fontSize: 12 }} width={48} />
               <Tooltip formatter={(v) => `${v}%`} />
               <Legend />
               <Line type="monotone" dataKey="percentual_procedencia" name="Procedência" stroke="#10b981" strokeWidth={2} dot={false} />

@@ -84,7 +84,7 @@ export default function FormCondenacao({ idAnalise, valorIa, valorManual, improc
           salvar(valorDigitado);
         }}
       >
-        <label className="block w-56 text-sm font-medium text-slate-700">
+        <label className="block w-full text-sm font-medium text-slate-700 sm:w-56">
           Valor da condenação (R$)
           <div className="mt-1">
             <CampoMoeda value={texto} onChange={setTexto} disabled={salvando} />

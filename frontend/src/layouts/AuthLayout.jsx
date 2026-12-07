@@ -9,7 +9,7 @@ export default function AuthLayout() {
           <Scale className="h-7 w-7 text-brand-600" />
           <span className="text-lg font-semibold text-slate-900">Jurimetria IA</span>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
+        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
           <Outlet />
         </div>
       </div>

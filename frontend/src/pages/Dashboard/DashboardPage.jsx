@@ -43,7 +43,7 @@ export default function DashboardPage() {
   return (
     <>
       <Header title="Dashboard" subtitle="Panorama geral dos processos cadastrados" />
-      <div className="space-y-6 p-8">
+      <div className="space-y-6 p-4 sm:p-8">
         {loading && <LoadingState label="Carregando indicadores..." />}
         {error && <ErrorState message={error} onRetry={reload} />}
         {data && (

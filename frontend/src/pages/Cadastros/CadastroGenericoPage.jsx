@@ -48,7 +48,7 @@ export default function CadastroGenericoPage() {
     return (
       <>
         <Header title="Cadastro auxiliar" />
-        <div className="p-8">
+        <div className="p-4 sm:p-8">
           <ErrorState message="Cadastro auxiliar desconhecido." />
         </div>
       </>
@@ -132,7 +132,7 @@ export default function CadastroGenericoPage() {
   return (
     <>
       <Header title={config.titulo} actions={<Button onClick={abrirNovo}><Plus className="h-4 w-4" /> Novo</Button>} />
-      <div className="p-8">
+      <div className="p-4 sm:p-8">
         {loading && <LoadingState label={`Carregando ${config.titulo.toLowerCase()}...`} />}
         {!loading && error && <ErrorState message={error} onRetry={reload} />}
         {!loading && !error && itens?.length === 0 && (

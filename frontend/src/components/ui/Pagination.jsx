@@ -5,11 +5,11 @@ export default function Pagination({ total, limit, offset, onChange }) {
   const currentPage = Math.floor(offset / limit) + 1;
 
   return (
-    <div className="flex items-center justify-between px-1 py-3 text-sm text-slate-500">
+    <div className="flex flex-col gap-3 px-1 py-3 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
       <span>
         {total} registro(s) - página {currentPage} de {totalPages}
       </span>
-      <div className="flex gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:flex">
         <Button variant="secondary" disabled={offset === 0} onClick={() => onChange(Math.max(0, offset - limit))}>
           Anterior
         </Button>

@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, FolderKanban, BarChart3, Scale, LogOut } from 'lucide-react';
+import { LayoutDashboard, FolderKanban, BarChart3, Scale, LogOut, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 
 const NAV_ITEMS = [
@@ -21,7 +21,7 @@ const CADASTROS_NAV = [
   { to: '/cadastros/situacoes-processo', label: 'Situações' },
 ];
 
-export default function Sidebar() {
+export default function Sidebar({ aberto = false, onFechar }) {
   const { empresa, sair } = useAuth();
   const navigate = useNavigate();
 
@@ -31,10 +31,29 @@ export default function Sidebar() {
   }
 
   return (
-    <aside className="flex h-screen w-64 flex-shrink-0 flex-col border-r border-slate-200 bg-white">
-      <div className="flex items-center gap-2 px-5 py-5">
-        <Scale className="h-6 w-6 text-brand-600" />
-        <span className="text-base font-semibold text-slate-900">Jurimetria IA</span>
+    <>
+      {/* fundo escurecido atrás da gaveta (só no celular) */}
+      {aberto && (
+        <div className="fixed inset-0 z-40 bg-slate-900/50 lg:hidden" aria-hidden="true" onClick={onFechar} />
+      )}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 max-w-[85vw] flex-shrink-0 flex-col border-r border-slate-200 bg-white transition-transform duration-200 lg:static lg:z-auto lg:h-screen lg:max-w-none lg:translate-x-0 ${
+          aberto ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+      <div className="flex items-center justify-between gap-2 px-5 py-5">
+        <div className="flex items-center gap-2">
+          <Scale className="h-6 w-6 text-brand-600" />
+          <span className="text-base font-semibold text-slate-900">Jurimetria IA</span>
+        </div>
+        <button
+          type="button"
+          aria-label="Fechar menu"
+          onClick={onFechar}
+          className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 lg:hidden"
+        >
+          <X className="h-5 w-5" />
+        </button>
       </div>
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 pb-6">
         {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
@@ -91,6 +110,7 @@ export default function Sidebar() {
           </button>
         </div>
       )}
-    </aside>
+      </aside>
+    </>
   );
 }

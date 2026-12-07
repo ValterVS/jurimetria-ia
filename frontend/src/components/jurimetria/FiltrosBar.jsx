@@ -53,7 +53,7 @@ export default function FiltrosBar({ filtros, onChange, onLimpar }) {
   }
 
   return (
-    <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-3 lg:grid-cols-5">
+    <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:grid-cols-3 sm:p-4 lg:grid-cols-5 [&>*]:min-w-0">
       <Select value={filtros.id_tribunal || ''} onChange={(e) => set('id_tribunal', e.target.value)}>
         <option value="">Tribunal (todos)</option>
         {tribunais.map((t) => (
@@ -122,7 +122,7 @@ export default function FiltrosBar({ filtros, onChange, onLimpar }) {
         onChange={(e) => set('data_fim', e.target.value)}
         title="Data de distribuição - fim"
       />
-      <Button variant="secondary" onClick={onLimpar}>
+      <Button variant="secondary" onClick={onLimpar} className="col-span-2 sm:col-span-1">
         Limpar filtros
       </Button>
     </div>
